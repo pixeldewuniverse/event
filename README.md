@@ -1,38 +1,67 @@
 # Event Check-in
 
-Static web apps for event QR tickets and check-in scanning. No build step, no backend: each event is a single `index.html`.
+Create events, import participants, send each person a QR ticket over WhatsApp, and scan them in at the door. Several scanner phones stay in sync in real time.
 
-## Events
+Stack: Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Supabase (Postgres, Auth, Realtime) · Vercel.
 
-| Folder | Event | Date |
-| --- | --- | --- |
-| [`morning-flow-yoga/`](morning-flow-yoga/) | Morning Flow Yoga, Christmas Market ASHTA | 13 Dec 2026 |
+## Features
 
-## What each app does
+- **Events**: create any number; name, date, time, venue, info for participants, ticket code prefix (`YG-001`), custom WhatsApp message.
+- **Participants**: import CSV or paste from a spreadsheet. A header row with `Name`/`Nama` is detected even below a title row; recognised columns are No., Name, WhatsApp/HP, Email, Instagram, Payment Status, Remarks. `No.` becomes the ticket code. Add, edit, delete one by one.
+- **Send via WhatsApp (click-to-send)**: each participant gets a button that opens WhatsApp with the message and their ticket link filled in; the admin presses Send. A "send to next" button walks through everyone not yet sent. Sent status is tracked. People without a number get a copy-link button. No WhatsApp API or paid gateway needed.
+- **Ticket page** `/t/<token>`: public, no login. Shows the QR, name, code, date, venue and event info, with a "save ticket image" button for offline use.
+- **QR cards**: print-ready A4 PDF (9 per page), ZIP of PNGs, or single PNG. The QR is the ticket link, so printed and WhatsApp tickets are the same ticket.
+- **Scanner** `/events/<id>/scan`: live camera scanning (HTTPS required), manual code entry, sound and vibration. Green = checked in, yellow = already checked in or unpaid, red = invalid, deleted, or another event's ticket. Check-in is atomic in the database, so two phones can't admit the same ticket twice.
+- **Attendance**: live counts, manual check-in / undo, CSV export.
+- **Legacy tickets**: QR codes from the earlier static app (`YG1|YG-001|…`) are accepted by matching the code within the selected event.
 
-- **Peserta**: paste names or import a CSV/Excel export. A header row with `Name`/`Nama` is detected anywhere in the first rows; `No.` becomes the ticket ID (`YG-001`), and `Payment Status` / `Remarks` are kept.
-- **Kartu QR**: renders one e-ticket per participant. Download each as PNG, all as ZIP, or a print-ready A4 PDF (9 per page).
-- **Scan**: live camera scanning (needs HTTPS), photo-based fallback, or manual ID entry. Green = checked in, yellow = already checked in or unpaid, red = invalid/foreign QR.
-- **Kehadiran**: attendance list with CSV export.
-- **Pengaturan**: event details, security code, and a setup QR to configure crew phones.
+## Setup
 
-## How validation works
+### 1. Supabase
 
-Each QR holds `YG1|<id>|<name>|<signature>`. The signature is a hash of the event's security code + ID + name, so a scanner can validate a ticket without the participant list and rejects edited QRs or tickets from another event. The default code for Morning Flow Yoga is set in `morning-flow-yoga/index.html` (`secret`); change it there before issuing tickets for a new event.
+1. Create a project at supabase.com.
+2. SQL Editor → paste and run [`supabase/schema.sql`](supabase/schema.sql). It is safe to run again later.
+3. Authentication → Sign In / Providers → **turn off "Allow new users to sign up"**.
+4. Authentication → Users → **Add user** (email + password) for yourself and each crew member.
+5. Make them admins (only admins can see or change data):
 
-This is light anti-tamper protection, not cryptographic security: the code is visible in the page source.
+   ```sql
+   insert into public.admins (user_id, email)
+   select id, email from auth.users where email in ('you@example.com', 'crew@example.com');
+   ```
 
-## Data
+### 2. Local
 
-Participants and attendance are stored in each browser's `localStorage`. Nothing is sent to a server. With several scanner phones, export the CSV from each one after the event. Do not commit participant lists (phone numbers, emails) to this repo.
+```bash
+cp .env.example .env.local   # fill in URL + anon/publishable key
+npm install
+npm run dev
+```
 
-## Deploy
+### 3. Vercel
 
-Any static host with HTTPS works (camera access requires HTTPS):
+Import the repo, add the same two environment variables, deploy. Optionally add a custom domain (e.g. `event.pixeldew.xyz`). Ticket links in WhatsApp messages use the domain the admin is on when sending, so send from the production domain.
 
-- **GitHub Pages**: Settings → Pages → Deploy from branch `main`, folder `/ (root)`. The app is then at `https://<user>.github.io/event/morning-flow-yoga/`.
-- **Vercel / Netlify**: import the repo, framework "Other", no build command, output directory `.`.
+## Security model
 
-## New event
+- All tables have RLS; only users in `public.admins` can read or write events and participants.
+- The public ticket page reads through `get_ticket(token)`, which returns only that one ticket's display fields. Tokens are random UUIDs.
+- Check-in goes through `check_in()`, which verifies the caller is an admin.
+- Participant contact data stays in Supabase; nothing personal is committed to this repo.
 
-Copy `morning-flow-yoga/` to a new folder, update the defaults in the `let S={cfg:{...}}` line (name, date, venue, secret), change `KEY` to a new storage key, and add a link in the root `index.html`.
+## Project structure
+
+```
+app/
+  (auth)/login/            sign in
+  (dashboard)/page.tsx     event list + create
+  (dashboard)/events/[id]/ event: participants & sending, QR cards, attendance, settings
+  (dashboard)/events/[id]/scan/  scanner
+  t/[token]/               public ticket page
+components/                UI primitives and event tabs
+hooks/useEventData.ts      event + participants with realtime updates
+lib/                       supabase clients, CSV import, QR card rendering, helpers
+proxy.ts                   session refresh + login redirect (Next 16 "proxy", formerly middleware)
+supabase/schema.sql        tables, RLS, RPCs
+public/legacy/             the original single-file app, kept for reference
+```
