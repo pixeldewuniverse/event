@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Check-in Yoga Activation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE calm, clear, event-desk practical
+   IDEA a printed event pass + a gate check-in desk
+   PICTURE the live pass cards and the big scan result
+   COLOUR deep lagoon teal, mist, coral accent
+   TYPE Figtree throughout; LAYOUT tabs on top, one working view at a time */
+:root{color-scheme:light dark;--bg:light-dark(#f5f8f8,#0c1719);--card:light-dark(#fff,#13252a);--ink:light-dark(#0e2226,#e6f0f0);--mute:light-dark(#5b7175,#93a9ad);--teal:#0f4c5c;--teal2:light-dark(#0f4c5c,#5fb3c4);--mist:light-dark(#e2eff0,#1a3238);--coral:#ff7a59;--ok:#1f9d6b;--warn:#e0a100;--bad:#d64545;--line:light-dark(#d5e3e5,#24414a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;font-size:16px}
+.btn{min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;cursor:pointer}
+.btn.pri{background:var(--teal);border-color:var(--teal);color:#fff}.btn.acc{background:var(--coral);border-color:var(--coral);color:#fff}
+.btn:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+input,textarea{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(4vw,14px)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.muted{color:var(--mute);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--teal);color:#fff;padding:22px 0 0}
+header h1{margin:0;font-size:clamp(26px,4vw,40px);line-height:1.05;font-weight:800;text-wrap:balance}
+header p{margin:4px 0 16px;opacity:.85}
+.tabs{display:flex;gap:4px;overflow-x:auto}
+.tabs button{flex:none;min-height:46px;padding:0 16px;border:0;border-radius:12px 12px 0 0;background:transparent;color:#fff;font-weight:600;cursor:pointer;opacity:.8}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1}
+</style>
+<header><div class="wrap">
+  <h1 id="evTitle">Morning Flow Yoga</h1>
+  <p id="evSub">13 Desember 2026 · Christmas Market ASHTA</p>
+  <nav class="tabs" role="tablist">
+    <button data-t="scan" aria-selected="true">Scan</button>
+    <button data-t="peserta" aria-selected="false">Peserta</button>
+    <button data-t="kartu" aria-selected="false">Kartu QR</button>
+    <button data-t="hadir" aria-selected="false">Kehadiran</button>
+    <button data-t="atur" aria-selected="false">Pengaturan</button>
+  </nav>
+</div></header>
+
+<style>
+section{display:none;padding:24px 0 48px}section.on{display:block}
+.scan{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px}
+@media(max-width:760px){.scan{grid-template-columns:minmax(0,1fr)}}
+.cam{position:relative;aspect-ratio:1;background:#0a1416;border-radius:20px;overflow:hidden;display:grid;place-items:center;color:#cfe}
+.cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cam .frame{position:absolute;inset:18%;border:3px solid rgba(255,255,255,.85);border-radius:18px;box-shadow:0 0 0 999px rgba(0,0,0,.35);pointer-events:none;display:none}
+.cam.live .frame{display:block}
+.cam .idle{padding:24px;text-align:center;max-width:320px}
+.res{border-radius:20px;padding:22px;background:var(--card);border:1px solid var(--line);min-height:190px}
+.res.ok{background:var(--ok);color:#fff;border-color:var(--ok)}.res.warn{background:var(--warn);color:#1a1300;border-color:var(--warn)}.res.bad{background:var(--bad);color:#fff;border-color:var(--bad)}
+.res .big{font-size:clamp(26px,4vw,38px);font-weight:800;line-height:1.1;margin:6px 0}
+.res .lab{font-weight:600;font-size:15px;opacity:.9}
+.stat{display:flex;gap:10px;margin-top:14px}
+.stat div{flex:1;background:var(--mist);border-radius:14px;padding:12px}
+.stat b{display:block;font-size:28px;line-height:1}
+.pop{animation:pop .35s ease}@keyframes pop{from{transform:scale(.96)}to{transform:none}}
+</style>
+<section id="t-scan" class="on"><div class="wrap scan">
+  <div>
+    <div class="cam" id="cam"><video id="vid" playsinline muted></video><div class="frame"></div>
+      <div class="idle" id="camIdle">Arahkan kamera ke QR peserta.<br><span class="muted" style="color:#9bb">Jika kamera langsung tidak bisa dibuka, pakai tombol “Foto QR”.</span></div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn pri" id="camBtn">Mulai kamera</button>
+      <label class="btn acc" style="display:inline-flex;align-items:center">Foto QR<input id="photo" type="file" accept="image/*" capture="environment" hidden></label>
+    </div>
+    <form class="row" id="manForm" style="margin-top:10px"><input id="manId" placeholder="Atau ketik ID, mis. YG-001" style="flex:1;min-width:160px"><button class="btn">Check-in</button></form>
+  </div>
+  <div>
+    <div class="res" id="res"><div class="lab">Siap scan</div><div class="big">Menunggu QR…</div><div class="muted" id="resNote">Hasil scan muncul di sini.</div></div>
+    <div class="stat"><div><span class="muted">Hadir</span><b id="sHadir">0</b></div><div><span class="muted">Terdaftar</span><b id="sTotal">0</b></div></div>
+    <p class="muted" id="last"></p>
+  </div>
+</div></section>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:24px}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+h2{font-size:22px;margin:0 0 8px}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:14px;overflow:hidden}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:14px;color:var(--mute);font-weight:600}
+td.id,td.t{white-space:nowrap}
+.x{border:0;background:none;color:var(--bad);cursor:pointer;min-height:36px;font-weight:600}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap}
+.pill.y{background:var(--ok);color:#fff}.pill.n{background:var(--mist);color:var(--mute)}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:7em}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-6.5em;color:var(--mute);font-size:13px}.stack td:empty{display:none}}
+</style>
+<section id="t-peserta"><div class="wrap two">
+  <div>
+    <h2>Tambah peserta</h2>
+    <p class="muted">Satu peserta per baris: <b>Nama, No. HP/Email</b> (kontak boleh kosong). Bisa juga impor file CSV.</p>
+    <textarea id="bulk" rows="8" placeholder="Rina Saputri, 0812xxxx&#10;Budi Santoso&#10;Maya Lestari, maya@mail.com"></textarea>
+    <div class="row" style="margin-top:10px">
+      <button class="btn pri" id="addBtn">Tambahkan</button>
+      <label class="btn" style="display:inline-flex;align-items:center">Impor CSV<input id="csv" type="file" accept=".csv,.txt,text/csv" hidden></label>
+    </div>
+    <p class="muted" id="addMsg"></p>
+  </div>
+  <div>
+    <div class="row" style="justify-content:space-between"><h2>Daftar peserta (<span id="pCount">0</span>)</h2><input id="pSearch" placeholder="Cari nama/ID" style="max-width:220px"></div>
+    <table class="stack"><thead><tr><th>ID</th><th>Nama</th><th>Status</th><th></th></tr></thead><tbody id="pBody"></tbody></table>
+    <p class="muted" id="pEmpty">Belum ada peserta.</p>
+  </div>
+</div></section>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px;margin-top:16px}
+.tk{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;text-align:center}
+.tk img{width:100%;display:block;border-radius:10px}
+.tk button{margin-top:6px;width:100%;min-height:40px}
+</style>
+<section id="t-kartu"><div class="wrap">
+  <div class="row" style="justify-content:space-between">
+    <div><h2>Kartu QR peserta</h2><p class="muted" style="margin:0">Kirim per orang via WhatsApp (PNG), atau cetak semuanya (PDF, 9 kartu per A4).</p></div>
+    <div class="row"><button class="btn pri" id="pdfBtn">Unduh PDF semua</button><button class="btn" id="zipBtn">Unduh PNG (ZIP)</button></div>
+  </div>
+  <p class="muted" id="kMsg"></p>
+  <div class="grid" id="grid"></div>
+</div></section>
+
+<section id="t-hadir"><div class="wrap">
+  <div class="row" style="justify-content:space-between">
+    <h2>Kehadiran: <span id="hSum">0 / 0</span></h2>
+    <div class="row"><input id="hSearch" placeholder="Cari" style="max-width:200px"><button class="btn" id="csvBtn">Unduh CSV</button><button class="btn" id="copyBtn">Salin</button></div>
+  </div>
+  <p class="muted">Kehadiran tersimpan di perangkat ini. Jika memakai beberapa HP scanner, unduh CSV dari tiap HP setelah acara.</p>
+  <table class="stack"><thead><tr><th>ID</th><th>Nama</th><th>Status</th><th>Jam masuk</th><th></th></tr></thead><tbody id="hBody"></tbody></table>
+</div></section>
+
+<style>.setqr{width:220px;max-width:100%;background:#fff;padding:10px;border-radius:14px}</style>
+<section id="t-atur"><div class="wrap two">
+  <div>
+    <h2>Detail acara</h2>
+    <label>Nama acara<input id="cName"></label><br><br>
+    <label>Tanggal<input id="cDate"></label><br><br>
+    <label>Lokasi<input id="cVenue" placeholder="mis. Taman Kota, 06.30 WIB"></label><br><br>
+    <button class="btn pri" id="saveCfg">Simpan</button> <span class="muted" id="cfgMsg"></span>
+    <label>Kode keamanan<input id="cSecret" autocomplete="off"></label>
+    <p class="muted">Semua QR peserta ditandatangani dengan kode ini, jadi QR palsu atau dari acara lain akan ditolak.</p>
+  </div>
+  <div>
+    <h2>Siapkan HP crew scanner</h2>
+    <p class="muted">Buka aplikasi ini di HP crew, masuk tab Scan, lalu scan QR di bawah. HP itu langsung bisa memvalidasi peserta tanpa perlu salin daftar.</p>
+    <canvas id="setQr" class="setqr"></canvas>
+    <p class="muted" style="margin-top:18px">Zona bahaya</p>
+    <div class="row"><button class="btn" id="resetHadir">Kosongkan kehadiran</button><button class="btn" id="resetAll">Hapus semua data</button></div>
+    <p class="muted" id="dzMsg"></p>
+  </div>
+</div></section>
+
+<canvas id="work" hidden></canvas>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='yogaCheckin.v2';
+const rnd=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>(b%36).toString(36)).join('').toUpperCase();
+let S={cfg:{name:'Morning Flow Yoga',date:'13 Desember 2026',venue:'Christmas Market ASHTA',secret:'ASHTA1312',seq:0},people:[],hadir:{}};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.cfg)S=s}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+/* signature: two FNV-1a passes, base36 */
+const fnv=(s,h)=>{for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0}return h};
+const sig=(id,nm)=>{const s=S.cfg.secret+'|'+id+'|'+nm;return fnv(s,2166136261).toString(36)+fnv(s,3735928559).toString(36)};
+const ascii=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\x20-\x7e]/g,'').replace(/\|/g,' ').trim();
+const payload=p=>{const n=ascii(p.name);return `YG1|${p.id}|${n}|${sig(p.id,n)}`};
+
+/* tabs */
+const tabs=[...document.querySelectorAll('.tabs button')];
+function show(t){tabs.forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='t-'+t));if(t==='kartu')renderCards();if(t==='hadir')renderHadir();if(t==='atur')renderCfg();if(t!=='scan')stopCam()}
+tabs.forEach(b=>b.onclick=()=>show(b.dataset.t));
+
+function head(){$('#evTitle').textContent=S.cfg.name;$('#evSub').textContent=[S.cfg.date,S.cfg.venue].filter(Boolean).join(' · ');
+  const n=Object.keys(S.hadir).length;$('#sHadir').textContent=n;$('#sTotal').textContent=S.people.length||'—'}
+
+/* peserta */
+function csvRows(txt){const out=[];let row=[],f='',q=false;const sep=/\t/.test(txt.split('\n')[0])?'\t':(txt.split(';').length>txt.split(',').length?';':',');
+  for(let i=0;i<txt.length;i++){const ch=txt[i];if(q){if(ch==='"'&&txt[i+1]==='"'){f+='"';i++}else if(ch==='"')q=false;else f+=ch}
+    else if(ch==='"')q=true;else if(ch===sep){row.push(f.trim());f=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&txt[i+1]==='\n')i++;row.push(f.trim());out.push(row);row=[];f=''}else f+=ch}
+  row.push(f.trim());out.push(row);return out}
+/* returns [{no,name,contact,status,note}] — finds a header row with Nama/Name anywhere in the first rows */
+function parse(txt){const R=csvRows(txt.replace(/^﻿/,''));const h=R.findIndex((r,i)=>i<15&&r.some(c=>/^(nama|name)$/i.test(c)));
+  if(h<0)return R.filter(r=>r[0]).map(r=>({name:r[0],contact:r[1]||''}));
+  const H=R[h].map(c=>c.toLowerCase()),col=re=>H.findIndex(c=>re.test(c));
+  const ci={no:col(/^(no\.?|id|nomor)$/),name:col(/^(nama|name)$/),wa:col(/whatsapp|wa|hp|phone|telp/),em:col(/e-?mail/),st:col(/status|bayar|payment/),rm:col(/remark|catatan|keterangan|note/)};
+  return R.slice(h+1).map(r=>({no:ci.no>=0?r[ci.no]:'',name:(r[ci.name]||'').trim(),contact:[r[ci.wa],r[ci.em]].filter(Boolean).join(' · '),status:ci.st>=0?r[ci.st]||'':'',note:ci.rm>=0?r[ci.rm]||'':''})).filter(p=>p.name)}
+function add(rows){const ids=new Set(S.people.map(p=>p.id)),names=new Set(S.people.map(p=>p.name.toLowerCase()));let a=0,d=0;
+  rows.forEach(r=>{let id;if(/^\d+$/.test(r.no||'')){id='YG-'+r.no.padStart(3,'0');S.cfg.seq=Math.max(S.cfg.seq,+r.no)}
+    else{if(names.has(r.name.toLowerCase())){d++;return}S.cfg.seq++;id='YG-'+String(S.cfg.seq).padStart(3,'0')}
+    if(ids.has(id)){d++;return}S.people.push({id,name:r.name,contact:r.contact||'',status:r.status||'',note:r.note||''});ids.add(id);names.add(r.name.toLowerCase());a++});
+  S.people.sort((x,y)=>x.id.localeCompare(y.id));save();renderPeople();head();$('#addMsg').textContent=`${a} peserta ditambahkan`+(d?`, ${d} sudah ada/ganda dilewati.`:'.');}
+$('#addBtn').onclick=()=>{const t=$('#bulk').value;add(/^(nama|name)\b/im.test(t)?parse(t):t.split(/\r?\n/).map(l=>l.split(/[,;\t]/).map(x=>x.trim())).filter(c=>c[0]).map(c=>({name:c[0],contact:c[1]||''})));$('#bulk').value=''};
+$('#csv').onchange=async e=>{const f=e.target.files[0];if(f)add(parse(await f.text()));e.target.value=''};
+function renderPeople(){const q=$('#pSearch').value.toLowerCase();const L=S.people.filter(p=>(p.name+p.id).toLowerCase().includes(q));
+  $('#pCount').textContent=S.people.length;$('#pEmpty').style.display=S.people.length?'none':'block';
+  $('#pBody').innerHTML=L.map(p=>`<tr><td class="id">${esc(p.id)}</td><td>${esc(p.name)}</td><td>${esc([p.status,p.note].filter(Boolean).join(' · '))}</td><td><button class="x" data-del="${esc(p.id)}">Hapus</button></td></tr>`).join('')}
+$('#pSearch').oninput=renderPeople;
+$('#pBody').onclick=e=>{const id=e.target.dataset.del;if(!id)return;if(e.target.dataset.sure!=='1'){e.target.dataset.sure='1';e.target.textContent='Yakin?';return}
+  S.people=S.people.filter(p=>p.id!==id);save();renderPeople();head()};
+
+/* card drawing */
+function wrapText(ctx,t,max){if(ctx.measureText(t).width<=max)return t;while(t.length>1&&ctx.measureText(t+'…').width>max)t=t.slice(0,-1);return t+'…'}
+function rr(ctx,x,y,w,h,r){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h)}
+function drawQR(ctx,text,x,y,size,ec){const q=qrcode(0,ec||'M');q.addData(text);q.make();const n=q.getModuleCount(),c=Math.floor(size/n),s=c*n,o=Math.round(x+(size-s)/2),p=Math.round(y+(size-s)/2);
+  ctx.fillStyle='#fff';ctx.fillRect(x-8,y-8,size+16,size+16);ctx.fillStyle='#0e2226';
+  for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))ctx.fillRect(o+k*c,p+r*c,c,c)}
+function card(p){const c=document.createElement('canvas');c.width=600;c.height=800;const x=c.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,600,800);
+  x.fillStyle='#0f4c5c';x.fillRect(0,0,600,200);
+  x.fillStyle='#ff7a59';x.beginPath();x.arc(540,40,90,0,7);x.fill();x.fillStyle='rgba(255,255,255,.12)';x.beginPath();x.arc(500,200,120,Math.PI,0);x.fill();
+  x.fillStyle='#fff';x.font='800 40px Figtree,sans-serif';x.fillText(wrapText(x,S.cfg.name,500),36,92);
+  x.font='400 23px Figtree,sans-serif';x.fillText(wrapText(x,[S.cfg.date,S.cfg.venue].filter(Boolean).join(' · '),520),36,136);
+  x.font='600 17px Figtree,sans-serif';x.globalAlpha=.8;x.fillText('E-TICKET PESERTA',36,176);x.globalAlpha=1;
+  drawQR(x,payload(p),130,240,340);
+  x.textAlign='center';x.fillStyle='#0e2226';x.font='800 34px Figtree,sans-serif';x.fillText(wrapText(x,p.name,540),300,650);
+  x.fillStyle='#ff7a59';x.font='600 24px Figtree,sans-serif';x.fillText(p.id,300,690);
+  x.fillStyle='#5b7175';x.font='400 18px Figtree,sans-serif';x.fillText('Tunjukkan QR ini di meja registrasi',300,756);
+  return c}
+async function renderCards(){await document.fonts.ready;const g=$('#grid');
+  if(!S.people.length){g.innerHTML='';$('#kMsg').textContent='Tambahkan peserta dulu di tab Peserta.';return}
+  $('#kMsg').textContent=`${S.people.length} kartu.`;
+  g.innerHTML=S.people.map((p,i)=>`<div class="tk"><img alt="QR ${esc(p.name)}" data-i="${i}"><button class="btn" data-png="${i}">Unduh PNG</button></div>`).join('');
+  g.querySelectorAll('img').forEach(im=>{im.src=card(S.people[+im.dataset.i]).toDataURL('image/png')})}
+const fname=p=>`${p.id}-${ascii(p.name).replace(/[^A-Za-z0-9 ]/g,'').replace(/\s+/g,'-')}.png`;
+const toBlob=c=>new Promise(r=>c.toBlob(r,'image/png'));
+async function download(filename,blob){
+  try{if(window.claude){const d=await claude.use('downloads');if(d){await d.save({filename,data:blob});return}}}catch(e){if(e&&/declin|cancel|abort/i.test(String(e.message||e)))return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+$('#grid').onclick=async e=>{const i=e.target.dataset.png;if(i==null)return;const p=S.people[+i];download(fname(p),await toBlob(card(p)))};
+$('#pdfBtn').onclick=async()=>{if(!S.people.length)return;await document.fonts.ready;$('#kMsg').textContent='Menyusun PDF…';
+  const {jsPDF}=window.jspdf;const doc=new jsPDF('p','mm','a4');const W=60,H=80,gx=5,gy=6,x0=10,y0=20;
+  S.people.forEach((p,i)=>{const k=i%9;if(i&&!k)doc.addPage();if(!k){doc.setFontSize(10);doc.setTextColor(90);doc.text(`${S.cfg.name} · ${S.cfg.date} · gunting di garis`,10,13)}
+    const cx=x0+(k%3)*(W+gx),cy=y0+Math.floor(k/3)*(H+gy);doc.addImage(card(p).toDataURL('image/jpeg',.92),'JPEG',cx,cy,W,H);doc.setDrawColor(200);doc.rect(cx,cy,W,H)});
+  await download('Kartu-QR-Yoga.pdf',doc.output('blob'));$('#kMsg').textContent=`${S.people.length} kartu.`};
+$('#zipBtn').onclick=async()=>{if(!S.people.length)return;await document.fonts.ready;$('#kMsg').textContent='Menyusun ZIP…';const z=new JSZip();
+  for(const p of S.people)z.file(fname(p),await toBlob(card(p)));await download('Kartu-QR-Yoga.zip',await z.generateAsync({type:'blob'}));$('#kMsg').textContent=`${S.people.length} kartu.`};
+
+/* scanning */
+let stream=null,raf=0,lastTxt='',lastAt=0,actx=null;
+const beep=(f,d)=>{try{actx=actx||new AudioContext();const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;o.connect(g);g.connect(actx.destination);g.gain.value=.15;o.start();o.stop(actx.currentTime+d)}catch(e){}};
+const hhmm=t=>new Date(t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+function result(kind,lab,big,note){const r=$('#res');r.className='res '+kind;r.innerHTML=`<div class="lab">${esc(lab)}</div><div class="big">${esc(big)}</div><div>${esc(note||'')}</div>`;r.classList.remove('pop');void r.offsetWidth;r.classList.add('pop');
+  try{navigator.vibrate&&navigator.vibrate(kind==='ok'?80:[60,60,60])}catch(e){}beep(kind==='ok'?880:kind==='warn'?520:220,kind==='ok'?.12:.3)}
+function checkin(id,name){if(S.hadir[id]){result('warn','Sudah check-in',name,`Masuk pukul ${hhmm(S.hadir[id].t)} — ${id}`);return}
+  const p=S.people.find(x=>x.id===id),st=p&&p.status?` · ${p.status}`:'';
+  S.hadir[id]={t:Date.now(),name};save();head();
+  if(p&&/unpaid|belum/i.test(p.status||''))result('warn','Check-in tercatat — BELUM BAYAR',name,`${id} · ${hhmm(Date.now())} · tagih pembayaran di meja`);
+  else result('ok','Berhasil check-in',name,`${id} · ${hhmm(Date.now())}${st}`);$('#last').textContent=`Terakhir: ${name} (${id})`}
+function handle(txt){const now=Date.now();if(txt===lastTxt&&now-lastAt<3000)return;lastTxt=txt;lastAt=now;
+  if(txt.startsWith('YGSETUP|')){try{const c=JSON.parse(decodeURIComponent(escape(atob(txt.slice(8)))));Object.assign(S.cfg,{name:c.n,date:c.d,venue:c.v,secret:c.s});save();head();result('ok','Perangkat siap',c.n,'HP ini sekarang bisa memvalidasi QR peserta.')}catch(e){result('bad','QR setup rusak','Coba scan ulang','')}return}
+  const m=txt.split('|');
+  if(m[0]!=='YG1'||m.length!==4){result('bad','Ditolak','Bukan QR peserta','QR ini bukan tiket acara.');return}
+  const [,id,nm,sg]=m;if(sig(id,nm)!==sg){result('bad','Ditolak','QR tidak valid','Tiket dari acara lain atau sudah diubah. Pastikan HP ini sudah di-setup (tab Pengaturan).');return}
+  const p=S.people.find(x=>x.id===id);checkin(id,p?p.name:nm)}
+function scanFrame(){const v=$('#vid');if(v.readyState>=2){const c=$('#work'),w=640,h=Math.round(v.videoHeight/v.videoWidth*640)||640;c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(v,0,0,w,h);
+  const r=jsQR(x.getImageData(0,0,w,h).data,w,h,{inversionAttempts:'dontInvert'});if(r&&r.data)handle(r.data)}raf=requestAnimationFrame(scanFrame)}
+async function startCam(){try{actx=actx||new AudioContext();actx.resume()}catch(e){}
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});const v=$('#vid');v.srcObject=stream;await v.play();$('#cam').classList.add('live');$('#camIdle').style.display='none';$('#camBtn').textContent='Stop kamera';scanFrame()}
+  catch(e){stream=null;$('#camIdle').innerHTML='Kamera langsung tidak tersedia di tampilan ini.<br>Tekan <b>Foto QR</b> untuk memotret QR peserta, atau buka versi yang di-host di HTTPS.'}}
+function stopCam(){cancelAnimationFrame(raf);if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('#cam').classList.remove('live');$('#camIdle').style.display='';$('#camBtn').textContent='Mulai kamera'}
+$('#camBtn').onclick=()=>stream?stopCam():startCam();
+$('#photo').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{actx=actx||new AudioContext();actx.resume()}catch(_){}
+  const im=new Image();im.onload=()=>{const k=Math.min(1,1400/Math.max(im.width,im.height)),w=Math.round(im.width*k),h=Math.round(im.height*k),c=$('#work');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(im,0,0,w,h);
+    const r=jsQR(x.getImageData(0,0,w,h).data,w,h);lastTxt='';if(r&&r.data)handle(r.data);else result('bad','Tidak terbaca','QR tidak ditemukan','Foto lebih dekat & jelas, lalu coba lagi.');URL.revokeObjectURL(im.src)};im.src=URL.createObjectURL(f)};
+$('#manForm').onsubmit=e=>{e.preventDefault();const id=$('#manId').value.trim().toUpperCase();if(!id)return;const p=S.people.find(x=>x.id===id);
+  if(!p)result('bad','Tidak ditemukan',id,'ID tidak ada di daftar peserta perangkat ini.');else checkin(p.id,p.name);$('#manId').value=''};
+
+/* kehadiran */
+function rows(){const m=new Map(S.people.map(p=>[p.id,{id:p.id,name:p.name,contact:p.contact,t:S.hadir[p.id]?.t}]));
+  Object.entries(S.hadir).forEach(([id,h])=>{if(!m.has(id))m.set(id,{id,name:h.name,contact:'',t:h.t})});return [...m.values()]}
+function renderHadir(){const q=$('#hSearch').value.toLowerCase(),R=rows(),n=R.filter(r=>r.t).length;$('#hSum').textContent=`${n} / ${R.length}`;
+  $('#hBody').innerHTML=R.filter(r=>(r.id+r.name).toLowerCase().includes(q)).sort((a,b)=>(b.t||0)-(a.t||0)).map(r=>`<tr><td class="id">${esc(r.id)}</td><td>${esc(r.name)}</td><td>${r.t?'<span class="pill y">Hadir</span>':'<span class="pill n">Belum</span>'}</td><td class="t">${r.t?hhmm(r.t):''}</td><td>${r.t?`<button class="x" data-undo="${esc(r.id)}">Batalkan</button>`:`<button class="x" style="color:var(--ok)" data-in="${esc(r.id)}">Hadirkan</button>`}</td></tr>`).join('')}
+$('#hSearch').oninput=renderHadir;
+$('#hBody').onclick=e=>{const u=e.target.dataset.undo,i=e.target.dataset.in;if(u){delete S.hadir[u];save()}if(i){const p=S.people.find(x=>x.id===i);S.hadir[i]={t:Date.now(),name:p.name};save()}if(u||i){renderHadir();head()}};
+const csvText=()=>{const q=v=>`"${String(v??'').replace(/"/g,'""')}"`;return ['ID,Nama,Kontak,Status,Jam masuk',...rows().map(r=>[r.id,r.name,r.contact,r.t?'Hadir':'Belum',r.t?new Date(r.t).toLocaleString('id-ID'):''].map(q).join(','))].join('\n')};
+$('#csvBtn').onclick=()=>download('Kehadiran-Yoga.csv',new Blob(['﻿'+csvText()],{type:'text/csv'}));
+$('#copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText(csvText());$('#copyBtn').textContent='Tersalin ✓'}catch(e){$('#copyBtn').textContent='Gagal menyalin'}setTimeout(()=>$('#copyBtn').textContent='Salin',1800)};
+
+/* pengaturan */
+function renderCfg(){$('#cName').value=S.cfg.name;$('#cDate').value=S.cfg.date;$('#cVenue').value=S.cfg.venue;$('#cSecret').value=S.cfg.secret;
+  const t='YGSETUP|'+btoa(unescape(encodeURIComponent(JSON.stringify({n:S.cfg.name,d:S.cfg.date,v:S.cfg.venue,s:S.cfg.secret}))));
+  const c=$('#setQr');c.width=c.height=420;const x=c.getContext('2d');drawQR(x,t,10,10,400,'L')}
+$('#saveCfg').onclick=()=>{S.cfg.name=$('#cName').value.trim()||'Yoga Activation';S.cfg.date=$('#cDate').value.trim();S.cfg.venue=$('#cVenue').value.trim();S.cfg.secret=$('#cSecret').value.trim().toUpperCase()||S.cfg.secret;save();head();renderCfg();$('#cfgMsg').textContent='Tersimpan.'};
+const twice=(btn,fn)=>{btn.onclick=()=>{if(btn.dataset.sure!=='1'){btn.dataset.sure='1';btn.dataset.t=btn.textContent;btn.textContent='Tekan lagi untuk yakin';setTimeout(()=>{btn.dataset.sure='';btn.textContent=btn.dataset.t},3000);return}fn();btn.dataset.sure=''}};
+twice($('#resetHadir'),()=>{S.hadir={};save();head();$('#dzMsg').textContent='Kehadiran dikosongkan.'});
+twice($('#resetAll'),()=>{S={cfg:{name:'Morning Flow Yoga',date:'13 Desember 2026',venue:'Christmas Market ASHTA',secret:'ASHTA1312',seq:0},people:[],hadir:{}};save();head();renderPeople();renderCfg();$('#dzMsg').textContent='Semua data dihapus.'});
+
+head();renderPeople();
+}
+</script>
+</body>
+</html>
