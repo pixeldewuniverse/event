@@ -14,16 +14,23 @@ export function CardsTab({ event, people }: { event: EventRow; people: Participa
   const [progress, setProgress] = useState<string | null>(null)
   const [err, setErr] = useState<string | null>(null)
   const visible = people.slice(0, limit)
+  const design = `${event.name}:${event.event_date}:${event.event_time}:${event.venue}:${event.template_url}:${JSON.stringify(event.card_layout)}`
+  const keyOf = (p: Participant) => `${p.id}:${p.name}:${p.code}:${design}`
 
   useEffect(() => {
     let cancelled = false
     ;(async () => {
       for (const p of visible) {
         if (cancelled) return
-        const key = `${p.id}:${p.name}:${p.code}:${event.name}:${event.event_date}:${event.event_time}:${event.venue}`
+        const key = keyOf(p)
         if (previews[key]) continue
-        const url = (await renderCard(toCard(event, p))).toDataURL('image/png')
-        if (!cancelled) setPreviews((prev) => ({ ...prev, [key]: url }))
+        try {
+          const url = (await renderCard(toCard(event, p))).toDataURL('image/png')
+          if (!cancelled) setPreviews((prev) => ({ ...prev, [key]: url }))
+        } catch (e) {
+          if (!cancelled) setErr(e instanceof Error ? e.message : String(e))
+          return
+        }
       }
     })()
     return () => {
@@ -33,7 +40,6 @@ export function CardsTab({ event, people }: { event: EventRow; people: Participa
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible.length, people, event])
 
-  const keyOf = (p: Participant) => `${p.id}:${p.name}:${p.code}:${event.name}:${event.event_date}:${event.event_time}:${event.venue}`
   const base = safeFileName(`Kartu-QR-${event.name}`)
 
   async function pdf() {
@@ -71,7 +77,8 @@ export function CardsTab({ event, people }: { event: EventRow; people: Participa
         <div>
           <h2 className="text-xl font-extrabold">Kartu QR</h2>
           <p className="text-mute">
-            QR di kartu sama dengan QR di link tiket WhatsApp. Cetak untuk peserta yang tidak punya WA, atau bagikan PNG-nya.
+            QR di kartu sama dengan QR di link tiket WhatsApp. Cetak untuk peserta yang tidak punya WA, atau bagikan PNG-nya.{' '}
+            {event.template_url ? 'Memakai desain template event ini.' : 'Memakai desain bawaan; upload desain sendiri di Pengaturan → Desain kartu.'}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -92,7 +99,7 @@ export function CardsTab({ event, people }: { event: EventRow; people: Participa
               // eslint-disable-next-line @next/next/no-img-element
               <img src={previews[keyOf(p)]} alt={`Kartu QR ${p.name}`} className="w-full rounded-xl" />
             ) : (
-              <div className="aspect-[3/4] w-full animate-pulse rounded-xl bg-mist" />
+              <div className={`w-full animate-pulse rounded-xl bg-mist ${event.template_url ? 'aspect-[4/5]' : 'aspect-[3/4]'}`} />
             )}
             <Button size="sm" className="mt-2 w-full" onClick={() => one(p)}>
               Unduh PNG
