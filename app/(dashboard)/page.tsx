@@ -31,8 +31,8 @@ export default function EventsPage() {
     const sb = createClient()
     ;(async () => {
       const [admin, res] = await Promise.all([
-        sb.rpc('is_admin'),
-        sb.from('events').select('*, participants(checked_in_at, sent_at)').order('event_date', { ascending: false, nullsFirst: true }),
+        sb.rpc('checkin_is_admin'),
+        sb.from('checkin_events').select('*, participants:checkin_participants(checked_in_at, sent_at)').order('event_date', { ascending: false, nullsFirst: true }),
       ])
       if (admin.data === false) setNotAdmin(true)
       if (res.error) setError(res.error.message)
@@ -41,7 +41,7 @@ export default function EventsPage() {
   }, [])
 
   async function create(v: EventInput) {
-    const { data, error } = await createClient().from('events').insert(v).select('id').single()
+    const { data, error } = await createClient().from('checkin_events').insert(v).select('id').single()
     if (error) return error.message
     router.push(`/events/${data.id}`)
     return null
@@ -68,7 +68,7 @@ export default function EventsPage() {
         {notAdmin && (
           <Notice tone="bad">
             Akun ini belum terdaftar sebagai admin, jadi data event tidak bisa dibuka. Tambahkan akun ke tabel{' '}
-            <code>admins</code> di Supabase (lihat README).
+            <code>checkin_admins</code> di Supabase (lihat README).
           </Notice>
         )}
         {error && <Notice tone="bad">{error}</Notice>}

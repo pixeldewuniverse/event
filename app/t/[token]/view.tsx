@@ -20,7 +20,7 @@ export function TicketPage() {
       return
     }
     ;(async () => {
-      const { data, error } = await createClient().rpc('get_ticket', { p_token: token })
+      const { data, error } = await createClient().rpc('checkin_get_ticket', { p_token: token })
       if (error) return setState('error')
       const row = (data as TicketInfo[] | null)?.[0]
       if (!row) return setState('missing')
