@@ -11,6 +11,7 @@ Stack: Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Supabase (Post
 - **Send via WhatsApp (click-to-send)**: each participant gets a button that opens WhatsApp with the message and their ticket link filled in; the admin presses Send. A "send to next" button walks through everyone not yet sent. Sent status is tracked. People without a number get a copy-link button. No WhatsApp API or paid gateway needed.
 - **Ticket page** `/t/<token>`: public, no login. Shows the QR, name, code, date, venue and event info, with a "save ticket image" button for offline use.
 - **QR cards**: print-ready A4 PDF (9 per page), ZIP of PNGs, or single PNG. The QR is the ticket link, so printed and WhatsApp tickets are the same ticket.
+- **Card design per event** (Settings → Desain kartu QR): upload a themed background (PNG/JPG/WebP, max 5 MB, ideally 1080 × 1350 px), then drag or slide the QR, name and code into place with a live preview. The design is used on the ticket page, PDF and PNGs. A size-guide PNG for designers can be downloaded from the same screen. The QR always gets its own white quiet zone so it scans on any background.
 - **Scanner** `/events/<id>/scan`: live camera scanning (HTTPS required), manual code entry, sound and vibration. Green = checked in, yellow = already checked in or unpaid, red = invalid, deleted, or another event's ticket. Check-in is atomic in the database, so two phones can't admit the same ticket twice.
 - **Attendance**: live counts, manual check-in / undo, CSV export.
 - **Legacy tickets**: QR codes from the earlier static app (`YG1|YG-001|…`) are accepted by matching the code within the selected event.
@@ -20,7 +21,7 @@ Stack: Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Supabase (Post
 ### 1. Supabase
 
 1. Create a project at supabase.com.
-2. SQL Editor → paste and run [`supabase/schema.sql`](supabase/schema.sql). It is safe to run again later. Every table and function is prefixed `checkin_`, so it can live in a project that already has other apps' tables (e.g. an existing `events` table).
+2. SQL Editor → paste and run [`supabase/schema.sql`](supabase/schema.sql) (projects set up before card designs existed: run [`supabase/card-template.sql`](supabase/card-template.sql) once). It is safe to run again later. Every table and function is prefixed `checkin_`, so it can live in a project that already has other apps' tables (e.g. an existing `events` table).
 3. Authentication → Sign In / Providers → **turn off "Allow new users to sign up"**.
 4. Authentication → Users → **Add user** (email + password) for yourself and each crew member.
 5. Make them admins (only admins can see or change data):

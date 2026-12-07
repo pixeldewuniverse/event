@@ -7,6 +7,10 @@ export type EventRow = {
   description: string | null
   code_prefix: string
   wa_template: string | null
+  /** Public URL of the uploaded card design, or null for the built-in design */
+  template_url: string | null
+  /** jsonb; read through normalizeLayout() */
+  card_layout: unknown
   created_at: string
 }
 
@@ -45,6 +49,8 @@ export type TicketInfo = {
   event_time: string | null
   venue: string | null
   description: string | null
+  template_url: string | null
+  card_layout: unknown
 }
 
 export type CheckInResult = {

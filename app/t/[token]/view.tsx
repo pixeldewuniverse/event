@@ -4,15 +4,30 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import QRCode from 'qrcode'
 import { createClient, supabaseConfigured } from '@/lib/supabase/client'
-import { canvasToBlob, cardFileName, renderCard } from '@/lib/ticket-card'
+import { normalizeLayout } from '@/lib/card-layout'
+import { canvasToBlob, cardFileName, renderCard, type CardData } from '@/lib/ticket-card'
 import { downloadBlob, eventWhen, fmtTime, formatDate } from '@/lib/utils'
 import type { TicketInfo } from '@/types'
+
+function cardOf(row: TicketInfo, token: string): CardData {
+  return {
+    name: row.name,
+    code: row.code,
+    qrText: `${window.location.origin}/t/${token}`,
+    eventName: row.event_name,
+    when: eventWhen(row),
+    venue: row.venue,
+    template: row.template_url ? { url: row.template_url, layout: normalizeLayout(row.card_layout) } : undefined,
+  }
+}
+
 
 export function TicketPage() {
   const { token } = useParams<{ token: string }>()
   const [t, setT] = useState<TicketInfo | null>(null)
   const [state, setState] = useState<'loading' | 'ok' | 'missing' | 'error'>('loading')
   const [svg, setSvg] = useState('')
+  const [themed, setThemed] = useState<string | null>(null)
 
   useEffect(() => {
     if (!supabaseConfigured || !/^[0-9a-f-]{36}$/i.test(token)) {
@@ -27,6 +42,13 @@ export function TicketPage() {
       setT(row)
       setState('ok')
       document.title = `Tiket ${row.event_name}`
+      if (row.template_url) {
+        try {
+          setThemed((await renderCard(cardOf(row, token))).toDataURL('image/png'))
+        } catch {
+          // Template image unavailable: fall back to the built-in ticket layout
+        }
+      }
     })()
     QRCode.toString(`${window.location.origin}/t/${token}`, { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: '#0e2226', light: '#ffffff' } }).then(
       setSvg
@@ -35,15 +57,14 @@ export function TicketPage() {
 
   async function save() {
     if (!t) return
-    const card = {
-      name: t.name,
-      code: t.code,
-      qrText: `${window.location.origin}/t/${token}`,
-      eventName: t.event_name,
-      when: eventWhen(t),
-      venue: t.venue,
+    const card = cardOf(t, token)
+    let canvas: HTMLCanvasElement
+    try {
+      canvas = await renderCard(card)
+    } catch {
+      canvas = await renderCard({ ...card, template: undefined })
     }
-    downloadBlob(await canvasToBlob(await renderCard(card)), cardFileName(card))
+    downloadBlob(await canvasToBlob(canvas), cardFileName(card))
   }
 
   if (state !== 'ok' || !t)
@@ -62,6 +83,41 @@ export function TicketPage() {
               </p>
             </>
           )}
+        </div>
+      </main>
+    )
+
+  if (themed)
+    return (
+      <main className="flex flex-1 justify-center bg-[#0b1618] px-4 py-6 sm:py-12">
+        <div className="w-full max-w-md space-y-4">
+          {t.checked_in_at && (
+            <p className="rounded-xl bg-ok px-4 py-2 text-center text-sm font-semibold text-white">Sudah check-in pukul {fmtTime(t.checked_in_at)}</p>
+          )}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={themed} alt={`Tiket ${t.event_name} untuk ${t.name}, kode ${t.code}`} className="w-full rounded-3xl shadow-2xl" />
+          <p className="text-center text-sm text-white/70">Tunjukkan QR ini di meja registrasi. Naikkan kecerahan layar.</p>
+          <div className="space-y-3 rounded-3xl bg-white p-5 text-[15px] text-[#0e2226]">
+            {[
+              ['Tanggal', formatDate(t.event_date)],
+              ['Jam', t.event_time],
+              ['Lokasi', t.venue],
+            ]
+              .filter(([, v]) => v)
+              .map(([k, v]) => (
+                <div key={k} className="flex gap-4">
+                  <span className="w-20 flex-none text-[#5b7175]">{k}</span>
+                  <span className="font-semibold">{v}</span>
+                </div>
+              ))}
+            {t.description && <p className="whitespace-pre-line rounded-2xl bg-[#e4f0f1] p-4 leading-relaxed">{t.description}</p>}
+            <button
+              onClick={save}
+              className="min-h-12 w-full rounded-xl bg-lagoon px-5 font-bold text-white hover:bg-lagoon-deep focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-coral"
+            >
+              Simpan gambar tiket
+            </button>
+          </div>
         </div>
       </main>
     )

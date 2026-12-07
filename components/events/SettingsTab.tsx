@@ -2,17 +2,19 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { CardDesignTab } from '@/components/events/CardDesignTab'
 import { EventForm } from '@/components/events/EventForm'
 import { Button, Card, Notice } from '@/components/ui'
 import type { useEventData } from '@/hooks/useEventData'
 import { createClient } from '@/lib/supabase/client'
-import { fillTemplate } from '@/lib/utils'
+import { cn, fillTemplate } from '@/lib/utils'
 import type { EventInput, EventRow } from '@/types'
 
 type Data = ReturnType<typeof useEventData>
 
 export function SettingsTab({ event, data }: { event: EventRow; data: Data }) {
   const router = useRouter()
+  const [sub, setSub] = useState<'detail' | 'desain'>('detail')
   const [confirm, setConfirm] = useState('')
   const [err, setErr] = useState<string | null>(null)
   const sample = data.people[0] ?? { name: 'Rina Saputri', code: `${event.code_prefix}-001`, token: '00000000-0000-0000-0000-000000000000' }
@@ -30,7 +32,38 @@ export function SettingsTab({ event, data }: { event: EventRow; data: Data }) {
     router.replace('/')
   }
 
+  const nav = (
+    <div className="mb-5 inline-flex rounded-xl bg-mist p-1" role="tablist" aria-label="Pengaturan">
+      {(
+        [
+          ['detail', 'Detail event & pesan'],
+          ['desain', 'Desain kartu QR'],
+        ] as const
+      ).map(([k, label]) => (
+        <button
+          key={k}
+          role="tab"
+          aria-selected={sub === k}
+          onClick={() => setSub(k)}
+          className={cn('min-h-10 rounded-lg px-4 text-sm font-semibold', sub === k ? 'bg-card text-ink shadow-sm' : 'text-mute hover:text-ink')}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  )
+
+  if (sub === 'desain')
+    return (
+      <>
+        {nav}
+        <CardDesignTab event={event} data={data} />
+      </>
+    )
+
   return (
+    <>
+    {nav}
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
       <Card className="p-5 sm:p-6">
         <h2 className="mb-4 text-xl font-extrabold">Detail event</h2>
@@ -66,5 +99,6 @@ export function SettingsTab({ event, data }: { event: EventRow; data: Data }) {
         </Card>
       </div>
     </div>
+    </>
   )
 }
