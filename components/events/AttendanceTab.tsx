@@ -30,7 +30,7 @@ export function AttendanceTab({ event, data }: { event: EventRow; data: Data }) 
     setErr(null)
     const checked_in_at = on ? new Date().toISOString() : null
     patchPeople([{ ...p, checked_in_at }])
-    const { error } = await createClient().from('participants').update({ checked_in_at }).eq('id', p.id)
+    const { error } = await createClient().from('checkin_participants').update({ checked_in_at }).eq('id', p.id)
     if (error) {
       patchPeople([p])
       setErr(error.message)

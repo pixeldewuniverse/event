@@ -79,7 +79,7 @@ export function ImportPanel({
         payment_status: r.payment_status || null,
         note: r.note || null,
       }))
-      const { data, error } = await sb.from('participants').insert(chunk).select()
+      const { data, error } = await sb.from('checkin_participants').insert(chunk).select()
       if (error) {
         setBusy(false)
         setErr(`Gagal menyimpan setelah ${inserted.length} peserta: ${error.message}`)

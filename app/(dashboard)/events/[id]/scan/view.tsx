@@ -69,7 +69,7 @@ export function ScanPage() {
     async (q: { token?: string; code?: string }) => {
       if (busyRef.current) return
       busyRef.current = true
-      const { data, error } = await createClient().rpc('check_in', {
+      const { data, error } = await createClient().rpc('checkin_check_in', {
         p_event: id,
         p_token: q.token ?? null,
         p_code: q.code ?? null,

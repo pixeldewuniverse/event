@@ -20,13 +20,13 @@ Stack: Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Supabase (Post
 ### 1. Supabase
 
 1. Create a project at supabase.com.
-2. SQL Editor → paste and run [`supabase/schema.sql`](supabase/schema.sql). It is safe to run again later.
+2. SQL Editor → paste and run [`supabase/schema.sql`](supabase/schema.sql). It is safe to run again later. Every table and function is prefixed `checkin_`, so it can live in a project that already has other apps' tables (e.g. an existing `events` table).
 3. Authentication → Sign In / Providers → **turn off "Allow new users to sign up"**.
 4. Authentication → Users → **Add user** (email + password) for yourself and each crew member.
 5. Make them admins (only admins can see or change data):
 
    ```sql
-   insert into public.admins (user_id, email)
+   insert into public.checkin_admins (user_id, email)
    select id, email from auth.users where email in ('you@example.com', 'crew@example.com');
    ```
 
@@ -44,9 +44,9 @@ Import the repo, add the same two environment variables, deploy. Optionally add 
 
 ## Security model
 
-- All tables have RLS; only users in `public.admins` can read or write events and participants.
-- The public ticket page reads through `get_ticket(token)`, which returns only that one ticket's display fields. Tokens are random UUIDs.
-- Check-in goes through `check_in()`, which verifies the caller is an admin.
+- All tables have RLS; only users in `public.checkin_admins` can read or write events and participants.
+- The public ticket page reads through `checkin_get_ticket(token)`, which returns only that one ticket's display fields. Tokens are random UUIDs.
+- Check-in goes through `checkin_check_in()`, which verifies the caller is an admin.
 - Participant contact data stays in Supabase; nothing personal is committed to this repo.
 
 ## Project structure

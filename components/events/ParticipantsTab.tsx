@@ -39,13 +39,13 @@ export function ParticipantsTab({ event, data }: { event: EventRow; data: Data }
   async function markSent(p: Participant) {
     const sent_at = new Date().toISOString()
     patchPeople([{ ...p, sent_at }])
-    const { error } = await createClient().from('participants').update({ sent_at }).eq('id', p.id)
+    const { error } = await createClient().from('checkin_participants').update({ sent_at }).eq('id', p.id)
     if (error) setMsg({ tone: 'bad', text: `Gagal menandai terkirim: ${error.message}` })
   }
 
   async function unmarkSent(p: Participant) {
     patchPeople([{ ...p, sent_at: null }])
-    await createClient().from('participants').update({ sent_at: null }).eq('id', p.id)
+    await createClient().from('checkin_participants').update({ sent_at: null }).eq('id', p.id)
   }
 
   async function copyLink(p: Participant) {
@@ -60,7 +60,7 @@ export function ParticipantsTab({ event, data }: { event: EventRow; data: Data }
   async function addOne(v: ParticipantInput) {
     const code = v.code?.trim() || makeCode(event.code_prefix, maxCodeNumber(event.code_prefix, people.map((p) => p.code)) + 1)
     const { data: row, error } = await createClient()
-      .from('participants')
+      .from('checkin_participants')
       .insert({ ...v, code, event_id: event.id })
       .select()
       .single()
@@ -72,7 +72,7 @@ export function ParticipantsTab({ event, data }: { event: EventRow; data: Data }
 
   async function saveEdit(p: Participant, v: ParticipantInput) {
     const { data: row, error } = await createClient()
-      .from('participants')
+      .from('checkin_participants')
       .update({ ...v, code: v.code?.trim() || p.code })
       .eq('id', p.id)
       .select()
@@ -84,7 +84,7 @@ export function ParticipantsTab({ event, data }: { event: EventRow; data: Data }
   }
 
   async function remove(p: Participant) {
-    const { error } = await createClient().from('participants').delete().eq('id', p.id)
+    const { error } = await createClient().from('checkin_participants').delete().eq('id', p.id)
     if (error) return setMsg({ tone: 'bad', text: error.message })
     removePeople([p.id])
     setEditing(null)
