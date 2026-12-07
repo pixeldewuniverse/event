@@ -1,0 +1,69 @@
+@import "tailwindcss";
+
+/* Event desk: lagoon teal ground, mist panels, coral accent. */
+:root {
+  --bg: #f4f7f7;
+  --card: #ffffff;
+  --ink: #0e2226;
+  --mute: #5b7175;
+  --line: #d7e4e6;
+  --mist: #e4f0f1;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0b1618;
+    --card: #122327;
+    --ink: #e6f0f0;
+    --mute: #93a9ad;
+    --line: #23404a;
+    --mist: #183035;
+  }
+}
+
+@theme inline {
+  --font-sans: var(--font-figtree), system-ui, sans-serif;
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-mute: var(--mute);
+  --color-line: var(--line);
+  --color-mist: var(--mist);
+  --color-lagoon: #0f4c5c;
+  --color-lagoon-deep: #0a3742;
+  --color-coral: #ff7a59;
+  --color-ok: #1f9d6b;
+  --color-warn: #e0a100;
+  --color-bad: #d64545;
+}
+
+html {
+  color-scheme: light dark;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.97);
+  }
+  to {
+    transform: none;
+  }
+}
+
+.animate-pop {
+  animation: pop 0.3s ease;
+}
