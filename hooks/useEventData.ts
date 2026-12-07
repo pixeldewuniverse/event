@@ -19,8 +19,8 @@ export function useEventData(eventId: string) {
     }
     const sb = createClient()
     const [ev, ps] = await Promise.all([
-      sb.from('events').select('*').eq('id', eventId).maybeSingle(),
-      sb.from('participants').select('*').eq('event_id', eventId).order('code'),
+      sb.from('checkin_events').select('*').eq('id', eventId).maybeSingle(),
+      sb.from('checkin_participants').select('*').eq('event_id', eventId).order('code'),
     ])
     if (ev.error || ps.error) setError((ev.error ?? ps.error)!.message)
     else if (!ev.data) setError('Event tidak ditemukan atau akun kamu belum terdaftar sebagai admin.')
@@ -43,7 +43,7 @@ export function useEventData(eventId: string) {
       .channel(`participants-${eventId}`)
       .on(
         'postgres_changes',
-        { event: '*', schema: 'public', table: 'participants', filter: `event_id=eq.${eventId}` },
+        { event: '*', schema: 'public', table: 'checkin_participants', filter: `event_id=eq.${eventId}` },
         (payload) => {
           setPeople((prev) => {
             if (payload.eventType === 'DELETE') {

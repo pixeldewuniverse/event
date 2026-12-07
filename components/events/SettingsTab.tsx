@@ -18,14 +18,14 @@ export function SettingsTab({ event, data }: { event: EventRow; data: Data }) {
   const sample = data.people[0] ?? { name: 'Rina Saputri', code: `${event.code_prefix}-001`, token: '00000000-0000-0000-0000-000000000000' }
 
   async function save(v: EventInput) {
-    const { data: row, error } = await createClient().from('events').update(v).eq('id', event.id).select().single()
+    const { data: row, error } = await createClient().from('checkin_events').update(v).eq('id', event.id).select().single()
     if (error) return error.message
     data.setEvent(row as EventRow)
     return null
   }
 
   async function remove() {
-    const { error } = await createClient().from('events').delete().eq('id', event.id)
+    const { error } = await createClient().from('checkin_events').delete().eq('id', event.id)
     if (error) return setErr(error.message)
     router.replace('/')
   }
