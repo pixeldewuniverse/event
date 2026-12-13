@@ -42,6 +42,14 @@ export function ScanPage() {
   const [flash, setFlash] = useState(0)
   const [log, setLog] = useState<Log[]>([])
   const [manual, setManual] = useState('')
+  const [facing, setFacing] = useState<'environment' | 'user'>('environment')
+
+  // Remember the camera choice per device (e.g. a crew phone on a stand uses the front camera)
+  useEffect(() => {
+    try {
+      if (localStorage.getItem('scanner-facing') === 'user') queueMicrotask(() => setFacing('user'))
+    } catch {}
+  }, [])
 
   const feedback = useCallback((s: Shown) => {
     setShown(s)
@@ -114,14 +122,25 @@ export function ScanPage() {
     handleRef.current = handleText
   }, [handleText])
 
-  async function start() {
+  async function start(face: 'environment' | 'user' = facing) {
     setCamErr(null)
+    cancelAnimationFrame(rafRef.current)
+    streamRef.current?.getTracks().forEach((t) => t.stop())
+    streamRef.current = null
     try {
+      // Unlock the beep sound; never wait on it, some browsers leave resume() pending
       audioRef.current ??= new AudioContext()
-      await audioRef.current.resume()
+      audioRef.current.resume().catch(() => {})
     } catch {}
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false })
+      let stream: MediaStream
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: face } }, audio: false })
+      } catch (err) {
+        // Device without the requested camera: take whatever camera exists
+        if (err instanceof DOMException && err.name === 'NotAllowedError') throw err
+        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false })
+      }
       streamRef.current = stream
       const v = videoRef.current!
       v.srcObject = stream
@@ -152,6 +171,15 @@ export function ScanPage() {
   }
 
   useEffect(() => stop, [stop])
+
+  function switchCamera() {
+    const next = facing === 'environment' ? 'user' : 'environment'
+    setFacing(next)
+    try {
+      localStorage.setItem('scanner-facing', next)
+    } catch {}
+    if (live) start(next)
+  }
 
   function onManual(e: FormEvent) {
     e.preventDefault()
@@ -188,7 +216,12 @@ export function ScanPage() {
         <div className="mt-5 grid gap-5 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
           <div>
             <div className="relative grid aspect-square place-items-center overflow-hidden rounded-3xl bg-black">
-              <video ref={videoRef} playsInline muted className={cn('absolute inset-0 size-full object-cover', !live && 'hidden')} />
+              <video
+                ref={videoRef}
+                playsInline
+                muted
+                className={cn('absolute inset-0 size-full object-cover', facing === 'user' && '-scale-x-100', !live && 'hidden')}
+              />
               {live && (
                 <div className="pointer-events-none absolute inset-[16%] rounded-3xl border-4 border-white/85 shadow-[0_0_0_999px_rgba(0,0,0,.35)]" />
               )}
@@ -202,12 +235,16 @@ export function ScanPage() {
             <canvas ref={canvasRef} hidden />
             <div className="mt-3 flex flex-wrap gap-2">
               <button
-                onClick={live ? stop : start}
+                onClick={live ? stop : () => start()}
                 className={cn('min-h-12 flex-1 rounded-xl px-5 font-bold', live ? 'bg-white/10 text-white' : 'bg-coral text-white')}
               >
                 {live ? 'Stop kamera' : 'Mulai kamera'}
               </button>
+              <button onClick={switchCamera} className="min-h-12 rounded-xl bg-white/10 px-4 font-semibold">
+                {facing === 'environment' ? 'Pakai kamera depan' : 'Pakai kamera belakang'}
+              </button>
             </div>
+            <p className="mt-2 text-sm text-white/50">Kamera aktif: {facing === 'environment' ? 'belakang' : 'depan'}</p>
             {camErr && <p className="mt-3 rounded-xl bg-bad/20 px-4 py-3 text-sm">{camErr}</p>}
             <form onSubmit={onManual} className="mt-3 flex gap-2">
               <Input
