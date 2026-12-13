@@ -23,7 +23,7 @@ Stack: Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Supabase (Post
 1. Create a project at supabase.com.
 2. SQL Editor → paste and run [`supabase/schema.sql`](supabase/schema.sql) (projects set up before card designs existed: run [`supabase/card-template.sql`](supabase/card-template.sql) once). It is safe to run again later. Every table and function is prefixed `checkin_`, so it can live in a project that already has other apps' tables (e.g. an existing `events` table).
 3. Authentication → Sign In / Providers → **turn off "Allow new users to sign up"**.
-4. Authentication → Users → **Add user** (email + password) for yourself and each crew member.
+4. Authentication → Users → **Add user** (email + password, tick *Auto Confirm User*). The login page accepts a plain username: `admin` signs in as `admin@pixeldew.xyz` (change the domain with `NEXT_PUBLIC_LOGIN_EMAIL_DOMAIN`), so create the user with that email.
 5. Make them admins (only admins can see or change data):
 
    ```sql
